@@ -37,26 +37,36 @@ jobs:
 
           groovy_snippet = """
           subprojects {
-              afterEvaluate { project ->
-                  if (project.hasProperty('android')) {
-                      project.android {
+              def applySdk = { p ->
+                  if (p.hasProperty('android')) {
+                      p.android {
                           if (compileSdkVersion != null) {
                               compileSdkVersion 36
                           }
                       }
                   }
               }
+              if (state.executed) {
+                  applySdk(project)
+              } else {
+                  afterEvaluate { p -> applySdk(p) }
+              }
           }
           """
 
           kts_snippet = """
           subprojects {
-              afterEvaluate {
-                  extensions.findByName("android")?.let { ext ->
+              val applySdk = { p: org.gradle.api.Project ->
+                  p.extensions.findByName("android")?.let { ext ->
                       try {
                           ext.javaClass.getMethod("setCompileSdkVersion", Int::class.javaPrimitiveType).invoke(ext, 36)
                       } catch (_: Exception) {}
                   }
+              }
+              if (state.executed) {
+                  applySdk(this)
+              } else {
+                  afterEvaluate { applySdk(this) }
               }
           }
           """
