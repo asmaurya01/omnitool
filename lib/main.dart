@@ -8,6 +8,8 @@ import 'features/daily/age_calculator_screen.dart';
 import 'features/daily/notes_screen.dart';
 import 'features/daily/qr_generator_screen.dart';
 import 'features/daily/stopwatch_screen.dart';
+import 'features/docs/docs_tab_screen.dart';
+
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
