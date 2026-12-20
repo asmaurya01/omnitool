@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -74,53 +73,40 @@ class _GlassCardState extends State<GlassCard> {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(widget.borderRadius);
+    final accent = widget.glowColor ?? GlassTheme.accentPrimary;
 
-    Widget card = AnimatedScale(
+    // Lightweight frosted glass look without heavy live BackdropFilter lag
+    final Widget card = AnimatedScale(
       scale: _pressed ? 0.96 : 1.0,
-      duration: const Duration(milliseconds: 120),
+      duration: const Duration(milliseconds: 110),
       curve: Curves.easeOutCubic,
-      child: ClipRRect(
-        borderRadius: radius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
-            padding: widget.padding,
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  Colors.white.withOpacity(_pressed ? 0.14 : 0.10),
-                  Colors.white.withOpacity(_pressed ? 0.06 : 0.03),
-                ],
-              ),
-              border: Border.all(
-                color: _pressed
-                    ? (widget.glowColor ?? GlassTheme.accentPrimary)
-                        .withOpacity(0.55)
-                    : Colors.white.withOpacity(0.16),
-                width: 1.2,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.22),
-                  blurRadius: 18,
-                  offset: const Offset(0, 8),
-                ),
-                if (_pressed)
-                  BoxShadow(
-                    color: (widget.glowColor ?? GlassTheme.accentPrimary)
-                        .withOpacity(0.18),
-                    blurRadius: 20,
-                    spreadRadius: 1,
-                  ),
-              ],
-            ),
-            child: widget.child,
+      child: Container(
+        padding: widget.padding,
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Colors.white.withOpacity(_pressed ? 0.14 : 0.10),
+              Colors.white.withOpacity(_pressed ? 0.06 : 0.03),
+            ],
           ),
+          border: Border.all(
+            color: _pressed
+                ? accent.withOpacity(0.55)
+                : Colors.white.withOpacity(0.16),
+            width: 1.2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.20),
+              blurRadius: 12,
+              offset: const Offset(0, 6),
+            ),
+          ],
         ),
+        child: widget.child,
       ),
     );
 
