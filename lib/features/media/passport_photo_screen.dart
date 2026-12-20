@@ -123,7 +123,7 @@ class _PassportPhotoScreenState extends State<PassportPhotoScreen> {
       appBar: AppBar(title: const Text('Passport Photo Maker')),
       extendBodyBehindAppBar: true,
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -157,7 +157,7 @@ class _PassportPhotoScreenState extends State<PassportPhotoScreen> {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        const Text(
+                        Text(
                           'Standard Size: 35 × 45 mm (A4 Print Ready)',
                           style: TextStyle(
                             color: GlassTheme.accentTertiary,
@@ -194,7 +194,7 @@ class _PassportPhotoScreenState extends State<PassportPhotoScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Number of Copies on A4',
                           style: TextStyle(
                             color: GlassTheme.textPrimary,
@@ -231,7 +231,7 @@ class _PassportPhotoScreenState extends State<PassportPhotoScreen> {
                           }).toList(),
                         ),
                         const SizedBox(height: 16),
-                        const Text(
+                        Text(
                           'Cut Border Style',
                           style: TextStyle(
                             color: GlassTheme.textPrimary,
@@ -277,7 +277,7 @@ class _PassportPhotoScreenState extends State<PassportPhotoScreen> {
                     padding: const EdgeInsets.all(14),
                     child: Text(
                       'Saved at:\n$_savedPath',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: GlassTheme.accentTertiary,
                         fontSize: 11.5,
                       ),
