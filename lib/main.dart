@@ -1,6 +1,9 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'core/theme/glass_theme.dart';
+import 'features/daily/unit_converter_screen.dart';
+import 'features/daily/emi_calculator_screen.dart';
+import 'features/daily/age_calculator_screen.dart';
 
 void main() {
   runApp(const OmniToolApp());
@@ -204,6 +207,32 @@ class _NavItem {
 class DailyUtilitiesTab extends StatelessWidget {
   const DailyUtilitiesTab({super.key});
 
+  void _openTool(BuildContext context, String title) {
+    Widget? screen;
+    if (title == 'Unit Converter') {
+      screen = const UnitConverterScreen();
+    } else if (title == 'EMI & Finance') {
+      screen = const EmiCalculatorScreen();
+    } else if (title == 'Age Calculator') {
+      screen = const AgeCalculatorScreen();
+    }
+
+    if (screen != null) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => screen!),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('$title module coming next!'),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: const Color(0xFF1E293B),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final tools = const [
@@ -251,15 +280,7 @@ class DailyUtilitiesTab extends StatelessWidget {
               itemBuilder: (context, index) {
                 final tool = tools[index];
                 return GlassCard(
-                  onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('${tool.title} module coming next!'),
-                        behavior: SnackBarBehavior.floating,
-                        backgroundColor: const Color(0xFF1E293B),
-                      ),
-                    );
-                  },
+                  onTap: () => _openTool(context, tool.title),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
