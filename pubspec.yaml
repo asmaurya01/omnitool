@@ -1,5 +1,5 @@
 name: omnitool
-description: Offline-first multifunctional utility app with Soft Glassmorphism UI.
+description: Offline-first multifunctional utility app
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -12,6 +12,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   shared_preferences: ^2.3.2
   provider: ^6.1.2
+  qr_flutter: ^4.1.0
 
 dev_dependencies:
   flutter_test:
