@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:local_auth/local_auth.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/theme/glass_theme.dart';
 
@@ -34,7 +35,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
   bool _isLocked = false;
   bool _isLoadingWeather = true;
 
-  // Weather & Sun Data (Open-Meteo Free API)
   double? _temperature;
   String _weatherLabel = 'Loading...';
   IconData _weatherIcon = Icons.cloud_queue_rounded;
@@ -103,9 +103,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
       if (mounted && didAuth) {
         setState(() => _isLocked = false);
       }
-    } catch (_) {
-      // Keep locked state if cancelled or error
-    }
+    } catch (_) {}
   }
 
   Future<void> _toggleFingerprintLock() async {
@@ -161,6 +159,71 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     }
   }
 
+  void _showColorThemeSheet(ThemeController themeCtrl) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: GlassTheme.isDark ? const Color(0xFF1E293B) : Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Select UI Color Theme',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: GlassTheme.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  _themeChip(ctx, themeCtrl, AppColorPreset.ocean, 'Ocean Blue', const Color(0xFF38BDF8)),
+                  _themeChip(ctx, themeCtrl, AppColorPreset.purple, 'Neon Purple', const Color(0xFFC084FC)),
+                  _themeChip(ctx, themeCtrl, AppColorPreset.emerald, 'Emerald Mint', const Color(0xFF34D399)),
+                  _themeChip(ctx, themeCtrl, AppColorPreset.sunset, 'Sunset Amber', const Color(0xFFFB923C)),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _themeChip(
+    BuildContext ctx,
+    ThemeController themeCtrl,
+    AppColorPreset preset,
+    String label,
+    Color color,
+  ) {
+    final selected = themeCtrl.preset == preset;
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      avatar: CircleAvatar(backgroundColor: color, radius: 8),
+      selectedColor: color.withOpacity(0.25),
+      backgroundColor: GlassTheme.isDark ? Colors.white10 : Colors.black12,
+      labelStyle: TextStyle(
+        color: GlassTheme.textPrimary,
+        fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+      ),
+      onSelected: (_) {
+        themeCtrl.setPreset(preset);
+        Navigator.pop(ctx);
+      },
+    );
+  }
+
   Future<void> _showNameDialog({bool isFirstTime = false}) async {
     final ctrl = TextEditingController(text: _userName);
     await showDialog<void>(
@@ -168,27 +231,25 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
       barrierDismissible: !isFirstTime,
       builder: (ctx) {
         return AlertDialog(
-          backgroundColor: const Color(0xFF1E293B),
+          backgroundColor: GlassTheme.isDark ? const Color(0xFF1E293B) : Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: BorderSide(color: Colors.white.withOpacity(0.15)),
           ),
           title: Text(
             isFirstTime ? 'Welcome to OmniTool' : 'Edit Your Name',
-            style: const TextStyle(color: GlassTheme.textPrimary),
+            style: TextStyle(color: GlassTheme.textPrimary),
           ),
           content: TextField(
             controller: ctrl,
             autofocus: true,
-            style: const TextStyle(color: GlassTheme.textPrimary),
+            style: TextStyle(color: GlassTheme.textPrimary),
             decoration: InputDecoration(
               hintText: 'Enter your name',
-              hintStyle: const TextStyle(color: GlassTheme.textSecondary),
+              hintStyle: TextStyle(color: GlassTheme.textSecondary),
               filled: true,
-              fillColor: Colors.white.withOpacity(0.06),
+              fillColor: GlassTheme.isDark ? Colors.white.withOpacity(0.06) : Colors.black.withOpacity(0.05),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide(color: Colors.white.withOpacity(0.15)),
               ),
             ),
           ),
@@ -224,7 +285,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
 
   Future<void> _fetchWeather() async {
     try {
-      // Open-Meteo free weather & sunrise/sunset API (no API key required)
       final uri = Uri.parse(
         'https://api.open-meteo.com/v1/forecast?latitude=26.2183&longitude=78.1828&current=temperature_2m,weather_code&daily=sunrise,sunset&timezone=auto',
       );
@@ -241,7 +301,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
 
         final sunriseDt = DateTime.tryParse(sunriseList.first.toString());
         final sunsetDt = DateTime.tryParse(sunsetList.first.toString());
-
         final mapped = _mapWeatherCode(code);
 
         if (mounted) {
@@ -256,9 +315,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
         }
         return;
       }
-    } catch (_) {
-      // Offline fallback below
-    }
+    } catch (_) {}
 
     if (mounted) {
       setState(() {
@@ -290,7 +347,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     final mm = dt.minute.toString().padLeft(2, '0');
     final ss = dt.second.toString().padLeft(2, '0');
     final ampm = dt.hour >= 12 ? 'PM' : 'AM';
-    return '$hour12:$mm:$ss $ampm';
+    return '$hour12:$mm:$ss$ampm';
   }
 
   String _formatShortTime(DateTime? dt) {
@@ -298,26 +355,13 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
     final mm = dt.minute.toString().padLeft(2, '0');
     final ampm = dt.hour >= 12 ? 'PM' : 'AM';
-    return '$hour12:$mm $ampm';
+    return '$hour12:$mm$ampm';
   }
 
   String _formatDate(DateTime dt) {
     const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec'
-    ];
-    return '${days[dt.weekday - 1]}, ${dt.day} ${months[dt.month - 1]} ${dt.year}';
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return '${days[dt.weekday - 1]},${dt.day} ${months[dt.month - 1]}${dt.year}';
   }
 
   double _sunProgress() {
@@ -337,6 +381,8 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
 
   @override
   Widget build(BuildContext context) {
+    final themeCtrl = context.watch<ThemeController>();
+
     if (_isLocked) {
       return Center(
         child: Padding(
@@ -346,22 +392,14 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(
-                  Icons.fingerprint_rounded,
-                  size: 64,
-                  color: GlassTheme.accentPrimary,
-                ),
+                Icon(Icons.fingerprint_rounded, size: 64, color: GlassTheme.accentPrimary),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'OmniTool Locked',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w700,
-                    color: GlassTheme.textPrimary,
-                  ),
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: GlassTheme.textPrimary),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Authenticate with your fingerprint to continue.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: GlassTheme.textSecondary),
@@ -372,15 +410,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                   style: ElevatedButton.styleFrom(
                     backgroundColor: GlassTheme.accentPrimary,
                     foregroundColor: Colors.black,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   icon: const Icon(Icons.lock_open_rounded),
-                  label: const Text(
-                    'Unlock',
-                    style: TextStyle(fontWeight: FontWeight.bold),
-                  ),
+                  label: const Text('Unlock', style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
               ],
             ),
@@ -390,34 +423,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
     }
 
     final categories = [
-      _CategoryItem(
-        'Daily Utilities',
-        '6 Tools Ready',
-        Icons.dashboard_rounded,
-        const Color(0xFF38BDF8),
-        1,
-      ),
-      _CategoryItem(
-        'Docs & PDF',
-        '5 Tools Ready',
-        Icons.picture_as_pdf_rounded,
-        const Color(0xFF818CF8),
-        2,
-      ),
-      _CategoryItem(
-        'Media Studio',
-        '6 Tools Ready',
-        Icons.image_rounded,
-        const Color(0xFFF472B6),
-        3,
-      ),
-      _CategoryItem(
-        'Audio & OCR',
-        'Coming Soon',
-        Icons.graphic_eq_rounded,
-        const Color(0xFF2DD4BF),
-        4,
-      ),
+      _CategoryItem('Daily Utilities', '6 Tools Ready', Icons.dashboard_rounded, GlassTheme.accentPrimary, 1),
+      _CategoryItem('Docs & PDF', '5 Tools Ready', Icons.picture_as_pdf_rounded, GlassTheme.accentSecondary, 2),
+      _CategoryItem('Media Studio', '6 Tools Ready', Icons.image_rounded, GlassTheme.accentTertiary, 3),
+      _CategoryItem('Audio & OCR', 'Coming Soon', Icons.graphic_eq_rounded, const Color(0xFFFBBF24), 4),
     ];
 
     return SingleChildScrollView(
@@ -426,7 +435,6 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header with Greeting & Fingerprint Lock Toggle
           Row(
             children: [
               Expanded(
@@ -437,21 +445,17 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                     children: [
                       Text(
                         '${_greeting()},',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          color: GlassTheme.textSecondary,
-                        ),
+                        style: TextStyle(fontSize: 14, color: GlassTheme.textSecondary),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         _userName.isEmpty ? 'OmniTool User' : _userName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 28,
+                        style: TextStyle(
+                          fontSize: 26,
                           fontWeight: FontWeight.w800,
                           color: GlassTheme.textPrimary,
-                          letterSpacing: 0.3,
                         ),
                       ),
                     ],
@@ -459,34 +463,29 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                 ),
               ),
               IconButton(
-                onPressed: _toggleFingerprintLock,
-                tooltip: _lockEnabled
-                    ? 'Disable Fingerprint Lock'
-                    : 'Enable Fingerprint Lock',
-                style: IconButton.styleFrom(
-                  backgroundColor: _lockEnabled
-                      ? GlassTheme.accentTertiary.withOpacity(0.18)
-                      : Colors.white.withOpacity(0.08),
-                  side: BorderSide(
-                    color: _lockEnabled
-                        ? GlassTheme.accentTertiary.withOpacity(0.45)
-                        : Colors.white.withOpacity(0.16),
-                  ),
-                ),
+                onPressed: () => themeCtrl.toggleDarkMode(),
+                tooltip: 'Toggle Day/Night Mode',
                 icon: Icon(
-                  _lockEnabled
-                      ? Icons.fingerprint_rounded
-                      : Icons.lock_open_rounded,
-                  color: _lockEnabled
-                      ? GlassTheme.accentTertiary
-                      : GlassTheme.textSecondary,
+                  themeCtrl.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                  color: GlassTheme.accentPrimary,
+                ),
+              ),
+              IconButton(
+                onPressed: () => _showColorThemeSheet(themeCtrl),
+                tooltip: 'Change Color Theme',
+                icon: Icon(Icons.palette_rounded, color: GlassTheme.accentSecondary),
+              ),
+              IconButton(
+                onPressed: _toggleFingerprintLock,
+                tooltip: _lockEnabled ? 'Disable Fingerprint Lock' : 'Enable Fingerprint Lock',
+                icon: Icon(
+                  _lockEnabled ? Icons.fingerprint_rounded : Icons.lock_open_rounded,
+                  color: _lockEnabled ? GlassTheme.accentTertiary : GlassTheme.textSecondary,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 18),
-
-          // Live Clock & Weather Hero Card
           GlassCard(
             glowColor: GlassTheme.accentPrimary,
             padding: const EdgeInsets.all(20),
@@ -502,20 +501,16 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                       children: [
                         Text(
                           _formatClock(_now),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 30,
                             fontWeight: FontWeight.w800,
                             color: GlassTheme.textPrimary,
-                            letterSpacing: 0.6,
                           ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           _formatDate(_now),
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: GlassTheme.textSecondary,
-                          ),
+                          style: TextStyle(fontSize: 13, color: GlassTheme.textSecondary),
                         ),
                       ],
                     ),
@@ -525,17 +520,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              _weatherIcon,
-                              color: const Color(0xFFFBBF24),
-                              size: 24,
-                            ),
+                            Icon(_weatherIcon, color: const Color(0xFFFBBF24), size: 24),
                             const SizedBox(width: 6),
                             Text(
-                              _temperature != null
-                                  ? '${_temperature!.toStringAsFixed(0)}°C'
-                                  : '--°',
-                              style: const TextStyle(
+                              _temperature != null ? '${_temperature!.toStringAsFixed(0)}°C' : '--°',
+                              style: TextStyle(
                                 fontSize: 22,
                                 fontWeight: FontWeight.w700,
                                 color: GlassTheme.textPrimary,
@@ -546,17 +535,13 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                         const SizedBox(height: 2),
                         Text(
                           _isLoadingWeather ? 'Updating...' : _weatherLabel,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: GlassTheme.textSecondary,
-                          ),
+                          style: TextStyle(fontSize: 12, color: GlassTheme.textSecondary),
                         ),
                       ],
                     ),
                   ],
                 ),
                 const SizedBox(height: 18),
-                // Animated Sunrise & Sunset Arc
                 AnimatedBuilder(
                   animation: _sunGlowController,
                   builder: (context, _) {
@@ -565,6 +550,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                       painter: _SunArcPainter(
                         progress: _sunProgress(),
                         glowFactor: _sunGlowController.value,
+                        isDark: GlassTheme.isDark,
                       ),
                     );
                   },
@@ -574,18 +560,11 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                   children: [
                     Row(
                       children: [
-                        const Icon(
-                          Icons.wb_twilight_rounded,
-                          size: 16,
-                          color: Color(0xFFFBBF24),
-                        ),
+                        const Icon(Icons.wb_twilight_rounded, size: 16, color: Color(0xFFFBBF24)),
                         const SizedBox(width: 5),
                         Text(
                           'Sunrise ${_formatShortTime(_sunrise)}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: GlassTheme.textSecondary,
-                          ),
+                          style: TextStyle(fontSize: 12, color: GlassTheme.textSecondary),
                         ),
                       ],
                     ),
@@ -593,17 +572,10 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                       children: [
                         Text(
                           'Sunset ${_formatShortTime(_sunset)}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: GlassTheme.textSecondary,
-                          ),
+                          style: TextStyle(fontSize: 12, color: GlassTheme.textSecondary),
                         ),
                         const SizedBox(width: 5),
-                        const Icon(
-                          Icons.nights_stay_rounded,
-                          size: 15,
-                          color: Color(0xFF818CF8),
-                        ),
+                        Icon(Icons.nights_stay_rounded, size: 15, color: GlassTheme.accentSecondary),
                       ],
                     ),
                   ],
@@ -611,18 +583,12 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
               ],
             ),
           ),
-
           const SizedBox(height: 22),
-          const Text(
+          Text(
             'Tool Categories',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-              color: GlassTheme.textPrimary,
-            ),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: GlassTheme.textPrimary),
           ),
           const SizedBox(height: 12),
-
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -647,22 +613,16 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                       decoration: BoxDecoration(
                         color: item.accent.withOpacity(0.16),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: item.accent.withOpacity(0.32),
-                        ),
+                        border: Border.all(color: item.accent.withOpacity(0.32)),
                       ),
-                      child: Icon(
-                        item.icon,
-                        color: item.accent,
-                        size: 24,
-                      ),
+                      child: Icon(item.icon, color: item.accent, size: 24),
                     ),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           item.title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
                             color: GlassTheme.textPrimary,
@@ -671,10 +631,7 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
                         const SizedBox(height: 3),
                         Text(
                           item.subtitle,
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            color: GlassTheme.textSecondary,
-                          ),
+                          style: TextStyle(fontSize: 11.5, color: GlassTheme.textSecondary),
                         ),
                       ],
                     ),
@@ -692,10 +649,12 @@ class _HomeDashboardScreenState extends State<HomeDashboardScreen>
 class _SunArcPainter extends CustomPainter {
   final double progress;
   final double glowFactor;
+  final bool isDark;
 
   _SunArcPainter({
     required this.progress,
     required this.glowFactor,
+    required this.isDark,
   });
 
   @override
@@ -704,7 +663,7 @@ class _SunArcPainter extends CustomPainter {
     final radius = math.min(size.width * 0.42, size.height - 16);
 
     final trackPaint = Paint()
-      ..color = Colors.white.withOpacity(0.14)
+      ..color = (isDark ? Colors.white : Colors.black).withOpacity(0.14)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.5
       ..strokeCap = StrokeCap.round;
@@ -713,8 +672,8 @@ class _SunArcPainter extends CustomPainter {
     canvas.drawArc(rect, math.pi, math.pi, false, trackPaint);
 
     final activePaint = Paint()
-      ..shader = const LinearGradient(
-        colors: [Color(0xFFFBBF24), Color(0xFFF472B6)],
+      ..shader = LinearGradient(
+        colors: [const Color(0xFFFBBF24), GlassTheme.accentSecondary],
       ).createShader(rect)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.2
@@ -723,7 +682,6 @@ class _SunArcPainter extends CustomPainter {
     final sweep = math.pi * progress.clamp(0.0, 1.0);
     canvas.drawArc(rect, math.pi, sweep, false, activePaint);
 
-    // Sun position along the arc
     final angle = math.pi + sweep;
     final sunPos = Offset(
       center.dx + radius * math.cos(angle),
@@ -742,7 +700,8 @@ class _SunArcPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _SunArcPainter oldDelegate) {
     return oldDelegate.progress != progress ||
-        oldDelegate.glowFactor != glowFactor;
+        oldDelegate.glowFactor != glowFactor ||
+        oldDelegate.isDark != isDark;
   }
 }
 
@@ -753,11 +712,5 @@ class _CategoryItem {
   final Color accent;
   final int tabIndex;
 
-  const _CategoryItem(
-    this.title,
-    this.subtitle,
-    this.icon,
-    this.accent,
-    this.tabIndex,
-  );
+  const _CategoryItem(this.title, this.subtitle, this.icon, this.accent, this.tabIndex);
 }
