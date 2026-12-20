@@ -27,6 +27,33 @@ jobs:
             flutter create --org com.omnitool.app --project-name omnitool --platforms android .
           fi
 
+      - name: Auto-fix dynamic GlassTheme const errors
+        run: |
+          python3 - <<'EOF'
+          import os, re
+
+          root = "lib"
+          for dirpath, _, filenames in os.walk(root):
+              for fn in filenames:
+                  if not fn.endswith(".dart"):
+                      continue
+                  path = os.path.join(dirpath, fn)
+                  with open(path, "r", encoding="utf-8") as f:
+                      content = f.read()
+                  if "GlassTheme." not in content:
+                      continue
+                  # Remove 'const ' before widgets/styles/decorations that reference GlassTheme.
+                  new_content = re.sub(
+                      r'\bconst\s+(?=[A-Za-z_][A-Za-z0-9_]*\s*\()',
+                      '',
+                      content,
+                  )
+                  if new_content != content:
+                      with open(path, "w", encoding="utf-8") as f:
+                          f.write(new_content)
+                      print(f"Auto-fixed const in: {path}")
+          EOF
+
       - name: Install dependencies
         run: flutter pub get
 
