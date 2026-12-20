@@ -73,43 +73,37 @@ class _HomeShellState extends State<HomeShell> {
         ),
         child: Stack(
           children: [
-            // Soft Ambient Glowing Orbs
-            const _GlowOrb(
-              top: -90,
-              left: -70,
-              size: 280,
-              color: Color(0x3338BDF8),
-            ),
-            const _GlowOrb(
-              bottom: 120,
-              right: -80,
-              size: 260,
-              color: Color(0x33818CF8),
-            ),
-            const _GlowOrb(
-              top: 280,
-              right: -90,
-              size: 200,
-              color: Color(0x222DD4BF),
+            // Lightweight RadialGradient Orbs (No heavy GPU blur)
+            const RepaintBoundary(
+              child: Stack(
+                children: [
+                  _GlowOrb(
+                    top: -90,
+                    left: -70,
+                    size: 320,
+                    color: Color(0x4038BDF8),
+                  ),
+                  _GlowOrb(
+                    bottom: 110,
+                    right: -80,
+                    size: 300,
+                    color: Color(0x40818CF8),
+                  ),
+                  _GlowOrb(
+                    top: 260,
+                    right: -100,
+                    size: 240,
+                    color: Color(0x282DD4BF),
+                  ),
+                ],
+              ),
             ),
             // Animated Tab Content
             SafeArea(
               child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 260),
+                duration: const Duration(milliseconds: 220),
                 switchInCurve: Curves.easeOutCubic,
                 switchOutCurve: Curves.easeInCubic,
-                transitionBuilder: (child, animation) {
-                  return FadeTransition(
-                    opacity: animation,
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: const Offset(0.0, 0.03),
-                        end: Offset.zero,
-                      ).animate(animation),
-                      child: child,
-                    ),
-                  );
-                },
                 child: KeyedSubtree(
                   key: ValueKey(_currentIndex),
                   child: _buildCurrentTab(),
@@ -124,14 +118,14 @@ class _HomeShellState extends State<HomeShell> {
         child: ClipRRect(
           borderRadius: BorderRadius.circular(26),
           child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
             child: Container(
               height: 70,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    Colors.white.withOpacity(0.12),
-                    Colors.white.withOpacity(0.05),
+                    Colors.white.withOpacity(0.14),
+                    Colors.white.withOpacity(0.06),
                   ],
                 ),
                 borderRadius: BorderRadius.circular(26),
@@ -139,13 +133,6 @@ class _HomeShellState extends State<HomeShell> {
                   color: Colors.white.withOpacity(0.20),
                   width: 1.2,
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.30),
-                    blurRadius: 24,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -161,7 +148,7 @@ class _HomeShellState extends State<HomeShell> {
                     },
                     behavior: HitTestBehavior.opaque,
                     child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 240),
+                      duration: const Duration(milliseconds: 200),
                       curve: Curves.easeOutCubic,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 13,
@@ -272,14 +259,18 @@ class _GlowOrb extends StatelessWidget {
       bottom: bottom,
       left: left,
       right: right,
-      child: ImageFiltered(
-        imageFilter: ImageFilter.blur(sigmaX: 48, sigmaY: 48),
+      child: IgnorePointer(
         child: Container(
           width: size,
           height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: color,
+            gradient: RadialGradient(
+              colors: [
+                color,
+                color.withOpacity(0.0),
+              ],
+            ),
           ),
         ),
       ),
@@ -296,18 +287,18 @@ class _NavItem {
 class DailyUtilitiesTab extends StatelessWidget {
   const DailyUtilitiesTab({super.key});
 
-  void _openTool(BuildContext context, Widget screen) {
+  void _openTool(BuildContext context, Widget Function() builder) {
     Navigator.push(
       context,
       PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 260),
-        pageBuilder: (_, __, ___) => screen,
+        transitionDuration: const Duration(milliseconds: 220),
+        pageBuilder: (_, __, ___) => builder(),
         transitionsBuilder: (_, animation, __, child) {
           return FadeTransition(
             opacity: animation,
             child: SlideTransition(
               position: Tween<Offset>(
-                begin: const Offset(0.05, 0),
+                begin: const Offset(0.04, 0),
                 end: Offset.zero,
               ).animate(
                 CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
@@ -322,48 +313,49 @@ class DailyUtilitiesTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tools = const [
+    // Using builder functions with UniqueKey() so every tool opens completely fresh
+    final tools = [
       _ToolData(
         'Unit Converter',
         'Length, Weight, Temp',
         Icons.swap_horiz_rounded,
-        Color(0xFF38BDF8),
-        UnitConverterScreen(),
+        const Color(0xFF38BDF8),
+        () => UnitConverterScreen(key: UniqueKey()),
       ),
       _ToolData(
         'EMI & Finance',
         'Loan, Interest & Total',
         Icons.calculate_rounded,
-        Color(0xFF818CF8),
-        EmiCalculatorScreen(),
+        const Color(0xFF818CF8),
+        () => EmiCalculatorScreen(key: UniqueKey()),
       ),
       _ToolData(
         'Age Calculator',
         'Exact years, months, days',
         Icons.cake_rounded,
-        Color(0xFFF472B6),
-        AgeCalculatorScreen(),
+        const Color(0xFFF472B6),
+        () => AgeCalculatorScreen(key: UniqueKey()),
       ),
       _ToolData(
         'Notes & Scratch',
         'Quick offline clipboard',
         Icons.edit_note_rounded,
-        Color(0xFF2DD4BF),
-        NotesScreen(),
+        const Color(0xFF2DD4BF),
+        () => NotesScreen(key: UniqueKey()),
       ),
       _ToolData(
         'QR Generator',
         'Instant offline QR codes',
         Icons.qr_code_2_rounded,
-        Color(0xFFFBBF24),
-        QrGeneratorScreen(),
+        const Color(0xFFFBBF24),
+        () => QrGeneratorScreen(key: UniqueKey()),
       ),
       _ToolData(
         'Stopwatch & Timer',
         'Lap tracker & precision',
         Icons.timer_rounded,
-        Color(0xFFA78BFA),
-        StopwatchScreen(),
+        const Color(0xFFA78BFA),
+        () => StopwatchScreen(key: UniqueKey()),
       ),
     ];
 
@@ -445,7 +437,7 @@ class DailyUtilitiesTab extends StatelessWidget {
                 final tool = tools[index];
                 return GlassCard(
                   glowColor: tool.accent,
-                  onTap: () => _openTool(context, tool.screen),
+                  onTap: () => _openTool(context, tool.builder),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -583,12 +575,12 @@ class _ToolData {
   final String subtitle;
   final IconData icon;
   final Color accent;
-  final Widget screen;
+  final Widget Function() builder;
   const _ToolData(
     this.title,
     this.subtitle,
     this.icon,
     this.accent,
-    this.screen,
+    this.builder,
   );
 }
