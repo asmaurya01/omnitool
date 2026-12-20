@@ -2,6 +2,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'core/theme/glass_theme.dart';
+import 'features/home/home_dashboard_screen.dart';
 import 'features/daily/unit_converter_screen.dart';
 import 'features/daily/emi_calculator_screen.dart';
 import 'features/daily/age_calculator_screen.dart';
@@ -49,12 +50,19 @@ class _HomeShellState extends State<HomeShell> {
   int _currentIndex = 0;
 
   final List<_NavItem> _tabs = const [
+    _NavItem('Home', Icons.home_rounded),
     _NavItem('Daily', Icons.dashboard_rounded),
     _NavItem('Docs', Icons.picture_as_pdf_rounded),
     _NavItem('Media', Icons.image_rounded),
-    _NavItem('Audio', Icons.graphic_eq_rounded),
-    _NavItem('OCR', Icons.document_scanner_rounded),
+    _NavItem('Studio', Icons.graphic_eq_rounded),
   ];
+
+  void _navigateToTab(int index) {
+    if (_currentIndex != index) {
+      HapticFeedback.selectionClick();
+      setState(() => _currentIndex = index);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -141,12 +149,7 @@ class _HomeShellState extends State<HomeShell> {
                   final item = _tabs[index];
                   final isSelected = _currentIndex == index;
                   return GestureDetector(
-                    onTap: () {
-                      if (_currentIndex != index) {
-                        HapticFeedback.selectionClick();
-                        setState(() => _currentIndex = index);
-                      }
-                    },
+                    onTap: () => _navigateToTab(index),
                     behavior: HitTestBehavior.opaque,
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 200),
@@ -206,27 +209,22 @@ class _HomeShellState extends State<HomeShell> {
   Widget _buildCurrentTab() {
     switch (_currentIndex) {
       case 0:
-        return const DailyUtilitiesTab();
+        return HomeDashboardScreen(onNavigateTab: _navigateToTab);
       case 1:
-        return const DocsTabScreen();
+        return const DailyUtilitiesTab();
       case 2:
-        return const MediaTabScreen();
+        return const DocsTabScreen();
       case 3:
+        return const MediaTabScreen();
+      case 4:
         return const PlaceholderModuleTab(
-          title: 'Audio Studio',
-          subtitle: 'BPM/Key Finder, Trimmer & Local Player',
+          title: 'Audio & OCR Studio',
+          subtitle: 'BPM Finder, Audio Trimmer, Local Player & Text Scanner',
           icon: Icons.graphic_eq_rounded,
           badge: 'Coming Soon',
         );
-      case 4:
-        return const PlaceholderModuleTab(
-          title: 'OCR Scanner',
-          subtitle: 'Extract text from photos accurately',
-          icon: Icons.document_scanner_rounded,
-          badge: 'Coming Soon',
-        );
       default:
-        return const DailyUtilitiesTab();
+        return HomeDashboardScreen(onNavigateTab: _navigateToTab);
     }
   }
 }
@@ -366,7 +364,7 @@ class DailyUtilitiesTab extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: const [
                   Text(
-                    'OmniTool',
+                    'Daily Utilities',
                     style: TextStyle(
                       fontSize: 30,
                       fontWeight: FontWeight.w800,
@@ -376,7 +374,7 @@ class DailyUtilitiesTab extends StatelessWidget {
                   ),
                   SizedBox(height: 4),
                   Text(
-                    'Daily Utilities • 6 Tools Ready',
+                    'Everyday Offline Tools • 6 Tools Ready',
                     style: TextStyle(
                       fontSize: 13.5,
                       color: GlassTheme.textSecondary,
