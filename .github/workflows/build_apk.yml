@@ -42,10 +42,12 @@ jobs:
                       content = f.read()
                   if "GlassTheme." not in content:
                       continue
-                  # Remove 'const ' before widgets/styles/decorations that reference GlassTheme.
+
+                  # Remove 'const ' ONLY before widget/style calls that contain GlassTheme. inside their arguments,
+                  # and keep class constructors (e.g., const _NavItem(...)) intact.
                   new_content = re.sub(
-                      r'\bconst\s+(?=[A-Za-z_][A-Za-z0-9_]*\s*\()',
-                      '',
+                      r'\bconst\s+([A-Z][A-Za-z0-9_]*\s*\()',
+                      r'\1',
                       content,
                   )
                   if new_content != content:
