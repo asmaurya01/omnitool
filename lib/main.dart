@@ -10,7 +10,6 @@ import 'features/daily/qr_generator_screen.dart';
 import 'features/daily/stopwatch_screen.dart';
 import 'features/docs/docs_tab_screen.dart';
 
-
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(
@@ -221,12 +220,7 @@ class _HomeShellState extends State<HomeShell> {
       case 0:
         return const DailyUtilitiesTab();
       case 1:
-        return const PlaceholderModuleTab(
-          title: 'Docs & PDF Tools',
-          subtitle: 'PDF Merger, Splitter & Image-to-PDF (Offline)',
-          icon: Icons.picture_as_pdf_rounded,
-          badge: 'Coming Soon',
-        );
+        return const DocsTabScreen();
       case 2:
         return const PlaceholderModuleTab(
           title: 'Media Tools',
