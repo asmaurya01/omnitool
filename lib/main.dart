@@ -1,6 +1,7 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import 'core/theme/glass_theme.dart';
 import 'features/home/home_dashboard_screen.dart';
 import 'features/daily/unit_converter_screen.dart';
@@ -12,17 +13,17 @@ import 'features/daily/stopwatch_screen.dart';
 import 'features/docs/docs_tab_screen.dart';
 import 'features/media/media_tab_screen.dart';
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarIconBrightness: Brightness.light,
+  final themeController = ThemeController();
+  await themeController.load();
+
+  runApp(
+    ChangeNotifierProvider.value(
+      value: themeController,
+      child: const OmniToolApp(),
     ),
   );
-  runApp(const OmniToolApp());
 }
 
 class OmniToolApp extends StatelessWidget {
@@ -30,11 +31,12 @@ class OmniToolApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeCtrl = context.watch<ThemeController>();
     return MaterialApp(
       title: 'OmniTool',
       debugShowCheckedModeBanner: false,
-      theme: GlassTheme.darkGlassTheme,
-      home: const HomeShell(),
+      theme: GlassTheme.currentTheme,
+      home: HomeShell(key: ValueKey('${themeCtrl.isDark}_${themeCtrl.preset}')),
     );
   }
 }
@@ -66,10 +68,11 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = GlassTheme.isDark;
     return Scaffold(
       extendBody: true,
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -82,32 +85,14 @@ class _HomeShellState extends State<HomeShell> {
         ),
         child: Stack(
           children: [
-            // Lightweight RadialGradient Orbs (No heavy GPU blur)
-            const RepaintBoundary(
+            RepaintBoundary(
               child: Stack(
                 children: [
-                  _GlowOrb(
-                    top: -90,
-                    left: -70,
-                    size: 320,
-                    color: Color(0x4038BDF8),
-                  ),
-                  _GlowOrb(
-                    bottom: 110,
-                    right: -80,
-                    size: 300,
-                    color: Color(0x40818CF8),
-                  ),
-                  _GlowOrb(
-                    top: 260,
-                    right: -100,
-                    size: 240,
-                    color: Color(0x282DD4BF),
-                  ),
+                  _GlowOrb(top: -90, left: -70, size: 320, color: GlassTheme.orb1),
+                  _GlowOrb(bottom: 110, right: -80, size: 300, color: GlassTheme.orb2),
                 ],
               ),
             ),
-            // Animated Tab Content
             SafeArea(
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 220),
@@ -132,14 +117,13 @@ class _HomeShellState extends State<HomeShell> {
               height: 70,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [
-                    Colors.white.withOpacity(0.14),
-                    Colors.white.withOpacity(0.06),
-                  ],
+                  colors: isDark
+                      ? [Colors.white.withOpacity(0.14), Colors.white.withOpacity(0.06)]
+                      : [Colors.white.withOpacity(0.85), Colors.white.withOpacity(0.65)],
                 ),
                 borderRadius: BorderRadius.circular(26),
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.20),
+                  color: isDark ? Colors.white.withOpacity(0.20) : Colors.black.withOpacity(0.08),
                   width: 1.2,
                 ),
               ),
@@ -154,19 +138,12 @@ class _HomeShellState extends State<HomeShell> {
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 200),
                       curve: Curves.easeOutCubic,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 13,
-                        vertical: 8,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
                       decoration: BoxDecoration(
-                        color: isSelected
-                            ? GlassTheme.accentPrimary.withOpacity(0.20)
-                            : Colors.transparent,
+                        color: isSelected ? GlassTheme.accentPrimary.withOpacity(0.20) : Colors.transparent,
                         borderRadius: BorderRadius.circular(18),
                         border: Border.all(
-                          color: isSelected
-                              ? GlassTheme.accentPrimary.withOpacity(0.40)
-                              : Colors.transparent,
+                          color: isSelected ? GlassTheme.accentPrimary.withOpacity(0.40) : Colors.transparent,
                           width: 1,
                         ),
                       ),
@@ -176,21 +153,15 @@ class _HomeShellState extends State<HomeShell> {
                           Icon(
                             item.icon,
                             size: 22,
-                            color: isSelected
-                                ? GlassTheme.accentPrimary
-                                : GlassTheme.textSecondary,
+                            color: isSelected ? GlassTheme.accentPrimary : GlassTheme.textSecondary,
                           ),
                           const SizedBox(height: 3),
                           Text(
                             item.label,
                             style: TextStyle(
                               fontSize: 11,
-                              fontWeight: isSelected
-                                  ? FontWeight.w700
-                                  : FontWeight.w500,
-                              color: isSelected
-                                  ? GlassTheme.textPrimary
-                                  : GlassTheme.textSecondary,
+                              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                              color: isSelected ? GlassTheme.textPrimary : GlassTheme.textSecondary,
                             ),
                           ),
                         ],
@@ -237,14 +208,7 @@ class _GlowOrb extends StatelessWidget {
   final double size;
   final Color color;
 
-  const _GlowOrb({
-    this.top,
-    this.bottom,
-    this.left,
-    this.right,
-    required this.size,
-    required this.color,
-  });
+  const _GlowOrb({this.top, this.bottom, this.left, this.right, required this.size, required this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -259,12 +223,7 @@ class _GlowOrb extends StatelessWidget {
           height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            gradient: RadialGradient(
-              colors: [
-                color,
-                color.withOpacity(0.0),
-              ],
-            ),
+            gradient: RadialGradient(colors: [color, color.withOpacity(0.0)]),
           ),
         ),
       ),
@@ -291,12 +250,8 @@ class DailyUtilitiesTab extends StatelessWidget {
           return FadeTransition(
             opacity: animation,
             child: SlideTransition(
-              position: Tween<Offset>(
-                begin: const Offset(0.04, 0),
-                end: Offset.zero,
-              ).animate(
-                CurvedAnimation(parent: animation, curve: Curves.easeOutCubic),
-              ),
+              position: Tween<Offset>(begin: const Offset(0.04, 0), end: Offset.zero)
+                  .animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
               child: child,
             ),
           );
@@ -308,48 +263,12 @@ class DailyUtilitiesTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tools = [
-      _ToolData(
-        'Unit Converter',
-        'Length, Weight, Temp',
-        Icons.swap_horiz_rounded,
-        const Color(0xFF38BDF8),
-        () => UnitConverterScreen(key: UniqueKey()),
-      ),
-      _ToolData(
-        'EMI & Finance',
-        'Loan, Interest & Total',
-        Icons.calculate_rounded,
-        const Color(0xFF818CF8),
-        () => EmiCalculatorScreen(key: UniqueKey()),
-      ),
-      _ToolData(
-        'Age Calculator',
-        'Exact years, months, days',
-        Icons.cake_rounded,
-        const Color(0xFFF472B6),
-        () => AgeCalculatorScreen(key: UniqueKey()),
-      ),
-      _ToolData(
-        'Notes & Scratch',
-        'Quick offline clipboard',
-        Icons.edit_note_rounded,
-        const Color(0xFF2DD4BF),
-        () => NotesScreen(key: UniqueKey()),
-      ),
-      _ToolData(
-        'QR Generator',
-        'Instant offline QR codes',
-        Icons.qr_code_2_rounded,
-        const Color(0xFFFBBF24),
-        () => QrGeneratorScreen(key: UniqueKey()),
-      ),
-      _ToolData(
-        'Stopwatch & Timer',
-        'Lap tracker & precision',
-        Icons.timer_rounded,
-        const Color(0xFFA78BFA),
-        () => StopwatchScreen(key: UniqueKey()),
-      ),
+      _ToolData('Unit Converter', 'Length, Weight, Temp', Icons.swap_horiz_rounded, GlassTheme.accentPrimary, () => UnitConverterScreen(key: UniqueKey())),
+      _ToolData('EMI & Finance', 'Loan, Interest & Total', Icons.calculate_rounded, GlassTheme.accentSecondary, () => EmiCalculatorScreen(key: UniqueKey())),
+      _ToolData('Age Calculator', 'Exact years, months, days', Icons.cake_rounded, const Color(0xFFF472B6), () => AgeCalculatorScreen(key: UniqueKey())),
+      _ToolData('Notes & Scratch', 'Quick offline clipboard', Icons.edit_note_rounded, GlassTheme.accentTertiary, () => NotesScreen(key: UniqueKey())),
+      _ToolData('QR Generator', 'Instant offline QR codes', Icons.qr_code_2_rounded, const Color(0xFFFBBF24), () => QrGeneratorScreen(key: UniqueKey())),
+      _ToolData('Stopwatch & Timer', 'Lap tracker & precision', Icons.timer_rounded, const Color(0xFFA78BFA), () => StopwatchScreen(key: UniqueKey())),
     ];
 
     return Padding(
@@ -362,53 +281,25 @@ class DailyUtilitiesTab extends StatelessWidget {
             children: [
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: const [
-                  Text(
-                    'Daily Utilities',
-                    style: TextStyle(
-                      fontSize: 30,
-                      fontWeight: FontWeight.w800,
-                      color: GlassTheme.textPrimary,
-                      letterSpacing: 0.4,
-                    ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    'Everyday Offline Tools • 6 Tools Ready',
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      color: GlassTheme.textSecondary,
-                    ),
-                  ),
+                children: [
+                  Text('Daily Utilities', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: GlassTheme.textPrimary)),
+                  const SizedBox(height: 4),
+                  Text('Everyday Offline Tools • 6 Tools Ready', style: TextStyle(fontSize: 13.5, color: GlassTheme.textSecondary)),
                 ],
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: GlassTheme.accentTertiary.withOpacity(0.15),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: GlassTheme.accentTertiary.withOpacity(0.4),
-                  ),
+                  border: Border.all(color: GlassTheme.accentTertiary.withOpacity(0.4)),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
-                  children: const [
-                    Icon(
-                      Icons.offline_bolt_rounded,
-                      color: GlassTheme.accentTertiary,
-                      size: 14,
-                    ),
-                    SizedBox(width: 4),
-                    Text(
-                      'Offline',
-                      style: TextStyle(
-                        color: GlassTheme.accentTertiary,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                  children: [
+                    Icon(Icons.offline_bolt_rounded, color: GlassTheme.accentTertiary, size: 14),
+                    const SizedBox(width: 4),
+                    Text('Offline', style: TextStyle(color: GlassTheme.accentTertiary, fontSize: 11.5, fontWeight: FontWeight.w600)),
                   ],
                 ),
               ),
@@ -440,35 +331,16 @@ class DailyUtilitiesTab extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: tool.accent.withOpacity(0.16),
                           borderRadius: BorderRadius.circular(15),
-                          border: Border.all(
-                            color: tool.accent.withOpacity(0.32),
-                          ),
+                          border: Border.all(color: tool.accent.withOpacity(0.32)),
                         ),
-                        child: Icon(
-                          tool.icon,
-                          color: tool.accent,
-                          size: 25,
-                        ),
+                        child: Icon(tool.icon, color: tool.accent, size: 25),
                       ),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            tool.title,
-                            style: const TextStyle(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w700,
-                              color: GlassTheme.textPrimary,
-                            ),
-                          ),
+                          Text(tool.title, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: GlassTheme.textPrimary)),
                           const SizedBox(height: 4),
-                          Text(
-                            tool.subtitle,
-                            style: const TextStyle(
-                              fontSize: 11.5,
-                              color: GlassTheme.textSecondary,
-                            ),
-                          ),
+                          Text(tool.subtitle, style: TextStyle(fontSize: 11.5, color: GlassTheme.textSecondary)),
                         ],
                       ),
                     ],
@@ -489,13 +361,7 @@ class PlaceholderModuleTab extends StatelessWidget {
   final IconData icon;
   final String badge;
 
-  const PlaceholderModuleTab({
-    super.key,
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.badge,
-  });
+  const PlaceholderModuleTab({super.key, required this.title, required this.subtitle, required this.icon, required this.badge});
 
   @override
   Widget build(BuildContext context) {
@@ -512,48 +378,22 @@ class PlaceholderModuleTab extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: GlassTheme.accentPrimary.withOpacity(0.16),
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: GlassTheme.accentPrimary.withOpacity(0.35),
-                  ),
+                  border: Border.all(color: GlassTheme.accentPrimary.withOpacity(0.35)),
                 ),
                 child: Icon(icon, size: 46, color: GlassTheme.accentPrimary),
               ),
               const SizedBox(height: 18),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: GlassTheme.textPrimary,
-                ),
-              ),
+              Text(title, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: GlassTheme.textPrimary)),
               const SizedBox(height: 8),
-              Text(
-                subtitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  color: GlassTheme.textSecondary,
-                  height: 1.4,
-                ),
-              ),
+              Text(subtitle, textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, color: GlassTheme.textSecondary, height: 1.4)),
               const SizedBox(height: 18),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.08),
+                  color: GlassTheme.isDark ? Colors.white.withOpacity(0.08) : Colors.black.withOpacity(0.06),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: Colors.white.withOpacity(0.15)),
                 ),
-                child: Text(
-                  badge,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: GlassTheme.textSecondary,
-                  ),
-                ),
+                child: Text(badge, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: GlassTheme.textSecondary)),
               ),
             ],
           ),
@@ -569,11 +409,5 @@ class _ToolData {
   final IconData icon;
   final Color accent;
   final Widget Function() builder;
-  const _ToolData(
-    this.title,
-    this.subtitle,
-    this.icon,
-    this.accent,
-    this.builder,
-  );
+  const _ToolData(this.title, this.subtitle, this.icon, this.accent, this.builder);
 }
