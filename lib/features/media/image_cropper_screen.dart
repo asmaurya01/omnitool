@@ -164,7 +164,7 @@ class _ImageCropperScreenState extends State<ImageCropperScreen> {
       appBar: AppBar(title: const Text('Crop & Rotate')),
       extendBodyBehindAppBar: true,
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -221,7 +221,7 @@ class _ImageCropperScreenState extends State<ImageCropperScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Quick Actions',
                           style: TextStyle(
                             color: GlassTheme.textPrimary,
@@ -238,7 +238,7 @@ class _ImageCropperScreenState extends State<ImageCropperScreen> {
                               onPressed: _isProcessing ? null : _cropImage,
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: GlassTheme.accentPrimary,
-                                side: const BorderSide(
+                                side: BorderSide(
                                   color: GlassTheme.accentPrimary,
                                 ),
                               ),
@@ -302,7 +302,7 @@ class _ImageCropperScreenState extends State<ImageCropperScreen> {
                     padding: const EdgeInsets.all(14),
                     child: Text(
                       'Saved at:\n$_savedPath',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: GlassTheme.accentTertiary,
                         fontSize: 11.5,
                       ),
