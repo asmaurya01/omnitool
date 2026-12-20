@@ -27,6 +27,50 @@ jobs:
             flutter create --org com.omnitool.app --project-name omnitool --platforms android .
           fi
 
+      - name: Force compileSdk 36 for all plugins
+        run: |
+          python3 - <<'EOF'
+          import os
+
+          groovy_file = "android/build.gradle"
+          kts_file = "android/build.gradle.kts"
+
+          groovy_snippet = """
+          subprojects {
+              afterEvaluate { project ->
+                  if (project.hasProperty('android')) {
+                      project.android {
+                          if (compileSdkVersion != null) {
+                              compileSdkVersion 36
+                          }
+                      }
+                  }
+              }
+          }
+          """
+
+          kts_snippet = """
+          subprojects {
+              afterEvaluate {
+                  extensions.findByName("android")?.let { ext ->
+                      try {
+                          ext.javaClass.getMethod("setCompileSdkVersion", Int::class.javaPrimitiveType).invoke(ext, 36)
+                      } catch (_: Exception) {}
+                  }
+              }
+          }
+          """
+
+          if os.path.exists(groovy_file):
+              with open(groovy_file, "a", encoding="utf-8") as f:
+                  f.write(groovy_snippet)
+              print("Updated android/build.gradle")
+          elif os.path.exists(kts_file):
+              with open(kts_file, "a", encoding="utf-8") as f:
+                  f.write(kts_snippet)
+              print("Updated android/build.gradle.kts")
+          EOF
+
       - name: Auto-fix dynamic GlassTheme const errors
         run: |
           python3 - <<'EOF'
@@ -43,13 +87,11 @@ jobs:
                   if "GlassTheme." not in content:
                       continue
 
-                  # 1. Remove 'const ' before Capitalized widget/style calls
                   new_content = re.sub(
                       r'\bconst\s+([A-Z][A-Za-z0-9_]*\s*\()',
                       r'\1',
                       content,
                   )
-                  # 2. Remove 'const ' before children lists (children: const [)
                   new_content = re.sub(
                       r'\bchildren\s*:\s*const\s*\[',
                       'children: [',
