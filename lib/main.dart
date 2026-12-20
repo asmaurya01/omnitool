@@ -9,6 +9,7 @@ import 'features/daily/notes_screen.dart';
 import 'features/daily/qr_generator_screen.dart';
 import 'features/daily/stopwatch_screen.dart';
 import 'features/docs/docs_tab_screen.dart';
+import 'features/media/media_tab_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -209,12 +210,7 @@ class _HomeShellState extends State<HomeShell> {
       case 1:
         return const DocsTabScreen();
       case 2:
-        return const PlaceholderModuleTab(
-          title: 'Media Tools',
-          subtitle: 'Image Compressor, Resizer & Format Converter',
-          icon: Icons.image_rounded,
-          badge: 'Coming Soon',
-        );
+        return const MediaTabScreen();
       case 3:
         return const PlaceholderModuleTab(
           title: 'Audio Studio',
@@ -225,7 +221,7 @@ class _HomeShellState extends State<HomeShell> {
       case 4:
         return const PlaceholderModuleTab(
           title: 'OCR Scanner',
-          subtitle: 'Extract text from photos completely offline',
+          subtitle: 'Extract text from photos accurately',
           icon: Icons.document_scanner_rounded,
           badge: 'Coming Soon',
         );
@@ -313,7 +309,6 @@ class DailyUtilitiesTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Using builder functions with UniqueKey() so every tool opens completely fresh
     final tools = [
       _ToolData(
         'Unit Converter',
