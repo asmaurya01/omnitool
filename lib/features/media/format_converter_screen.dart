@@ -112,7 +112,7 @@ class _FormatConverterScreenState extends State<FormatConverterScreen> {
       appBar: AppBar(title: const Text('Format Converter')),
       extendBodyBehindAppBar: true,
       body: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -142,7 +142,7 @@ class _FormatConverterScreenState extends State<FormatConverterScreen> {
                         const SizedBox(height: 8),
                         Text(
                           'Current Format: $_originalExt',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: GlassTheme.accentTertiary,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -177,7 +177,7 @@ class _FormatConverterScreenState extends State<FormatConverterScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'Output Format',
                           style: TextStyle(
                             color: GlassTheme.textPrimary,
@@ -223,7 +223,7 @@ class _FormatConverterScreenState extends State<FormatConverterScreen> {
                     padding: const EdgeInsets.all(14),
                     child: Text(
                       'Saved at:\n$_savedPath',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: GlassTheme.accentTertiary,
                         fontSize: 11.5,
                       ),
