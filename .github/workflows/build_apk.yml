@@ -43,12 +43,17 @@ jobs:
                   if "GlassTheme." not in content:
                       continue
 
-                  # Remove 'const ' ONLY before widget/style calls that contain GlassTheme. inside their arguments,
-                  # and keep class constructors (e.g., const _NavItem(...)) intact.
+                  # 1. Remove 'const ' before Capitalized widget/style calls
                   new_content = re.sub(
                       r'\bconst\s+([A-Z][A-Za-z0-9_]*\s*\()',
                       r'\1',
                       content,
+                  )
+                  # 2. Remove 'const ' before children lists (children: const [)
+                  new_content = re.sub(
+                      r'\bchildren\s*:\s*const\s*\[',
+                      'children: [',
+                      new_content,
                   )
                   if new_content != content:
                       with open(path, "w", encoding="utf-8") as f:
