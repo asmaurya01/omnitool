@@ -21,6 +21,7 @@ dependencies:
   image: ^4.3.0
   image_cropper: ^8.0.2
   http: ^1.2.2
+  local_auth: ^2.3.0
 
 dev_dependencies:
   flutter_test:
